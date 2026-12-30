@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { asset } from "@/lib/asset";
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { setParam } from "@/lib/journey";
@@ -81,6 +82,7 @@ export function LiftedForm() {
                 aria-hidden
                 className="reading-ink"
                 style={{
+                  backgroundImage: `url("${asset("/projects/momentum/form-ink.webp")}")`,
                   left: `${(left / FORM.width) * 100}%`,
                   top: `${(top / FORM.height) * 100}%`,
                   width: `${(width / FORM.width) * 100}%`,

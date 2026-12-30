@@ -12,3 +12,9 @@ npm run dev
 ```
 
 Then open http://localhost:3000.
+
+## Live site
+
+https://hamzaadeel05.github.io/Hamza-Portfolio/
+
+Every push to `main` publishes it again, through `.github/workflows/pages.yml`.

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { asset } from "@/lib/asset";
 
 /** A recording of the real application. Plays once when reached. */
 export function PlayOnce({ src, poster, width, height, label, caption, className = "" }: {
@@ -41,7 +42,7 @@ export function PlayOnce({ src, poster, width, height, label, caption, className
         muted
         playsInline
         preload="none"
-        poster={poster}
+        poster={asset(poster)}
         width={width}
         height={height}
         className="recording"
@@ -49,7 +50,7 @@ export function PlayOnce({ src, poster, width, height, label, caption, className
         onPlay={() => setState("playing")}
         onEnded={() => setState("done")}
       >
-        <source src={src} type="video/mp4" />
+        <source src={asset(src)} type="video/mp4" />
       </video>
       <figcaption className="mt-3 flex items-start justify-between gap-6 text-sm text-mist">
         {caption}

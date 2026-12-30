@@ -11,7 +11,7 @@ const CLIENTS = showcase.findIndex(({ kind }) => kind === "Client Project");
 
 /** The sounding line: every project at its depth, from any project. */
 export function DepthLine() {
-  const id = usePathname().split("/").at(-1) ?? "";
+  const id = usePathname().split("/")[2] ?? "";
   const list = useRef<HTMLDialogElement>(null);
   const at = stories.findIndex((story) => story.id === id);
 

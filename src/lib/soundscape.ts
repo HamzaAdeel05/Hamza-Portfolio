@@ -1,3 +1,5 @@
+import { asset } from "./asset";
+
 /**
  * The sound of the place, mixed from a few seamless loops.
  *
@@ -40,7 +42,7 @@ export function mix(depth: number) {
 /** Fetches and decodes everything. Needs no running audio, so nothing waits. */
 export async function loadStems(signal?: AbortSignal) {
   const load = async (name: Stem) => {
-    const response = await fetch(`/sound/${name}.mp3`, { signal });
+    const response = await fetch(asset(`/sound/${name}.mp3`), { signal });
     if (!response.ok) throw new Error(`Could not load ${name}`);
     // Decoding at the rate it was made at halves the memory of the dark ones.
     const decoder = new OfflineAudioContext(2, 1, name === "sea" ? 48000 : 24000);
