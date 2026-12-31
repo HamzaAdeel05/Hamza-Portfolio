@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { HAMark } from "@/components/hero/HAMark";
 import { ambience } from "@/lib/ambience";
 import { getScene, subscribeToScene } from "@/lib/journey";
@@ -14,6 +15,7 @@ const getServerScene = () => "hero" as const;
 
 function SoundToggle() {
   const [on, setOn] = useState(false);
+  const [waiting, setWaiting] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
 
   // On by default, from the first moment the browser permits it: at once, or
@@ -25,19 +27,29 @@ function SoundToggle() {
     const begin = () => {
       if (wait.signal.aborted) return;
       wait.abort();
+      setWaiting(false);
       void ambience.start();
       setOn(true);
     };
     const onGesture = (event: Event) => {
       // The switch itself decides for itself.
-      if (button.current?.contains(event.target as Node)) wait.abort();
-      else if (navigator.userActivation?.isActive !== false) begin();
+      if (button.current?.contains(event.target as Node)) {
+        wait.abort();
+        setWaiting(false);
+      } else if (navigator.userActivation?.isActive !== false) begin();
     };
     for (const name of gestures) window.addEventListener(name, onGesture, { capture: true, passive: true, signal: wait.signal });
     void ambience.allowed().then((allowed) => {
+      if (wait.signal.aborted) return;
       if (allowed && !document.hidden) begin();
+      else setWaiting(true);
     });
-    return () => wait.abort();
+    // Once the page itself has loaded.
+    const early = window.setTimeout(() => ambience.prepare(), 2500);
+    return () => {
+      window.clearTimeout(early);
+      wait.abort();
+    };
   }, []);
 
   // Follows the journey with a faint tone, and rests in a hidden tab.
@@ -64,6 +76,7 @@ function SoundToggle() {
       ref={button}
       type="button"
       aria-pressed={on}
+      data-waiting={waiting}
       onClick={() => {
         if (!on) void ambience.start();
         ambience.remember(!on);
@@ -76,6 +89,14 @@ function SoundToggle() {
         <path d="M0 7c3 0 3-5 6-5s3 10 6 10 3-10 6-10 3 10 6 10 3-10 6-10 3 5 6 5" />
       </svg>
       Sound
+      {/* Outside the header, whose shape would cut it off. */}
+      {waiting && createPortal(
+        <p className="sound-hint">
+          <span className="pointer-coarse:hidden">Click</span>
+          <span className="hidden pointer-coarse:inline">Tap</span> anywhere for sound
+        </p>,
+        document.body,
+      )}
     </button>
   );
 }

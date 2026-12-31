@@ -5,6 +5,7 @@ import { Canvas, useThree } from "@react-three/fiber";
 import { ACESFilmicToneMapping } from "three";
 import { Atmosphere } from "./Atmosphere";
 import { Deep } from "./Deep";
+import { Exhibit } from "./Exhibit";
 import { FrameDriver } from "./FrameDriver";
 import { Lens } from "./Lens";
 import { LightStage } from "./LightStage";
@@ -28,6 +29,7 @@ function World({ calm, shardCount, rippleResolution }: {
       <SceneDirector calm={calm} route={route} />
       <OceanSurface rippleResolution={rippleResolution} />
       <LightStage calm={calm} shardCount={shardCount} route={route} />
+      <Exhibit count={shardCount} calm={calm} route={route} />
       <Atmosphere />
       <Deep />
       <ParticleField />

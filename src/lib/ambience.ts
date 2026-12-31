@@ -2,7 +2,7 @@ import { Soundscape, loadStems } from "./soundscape";
 
 const VOLUME = 0.5;
 const COMPOSE_AHEAD = 8;
-/** Where the visitor's choice is kept. Only "off" changes anything. */
+/** Where the choice is kept, for this visit only: each new one starts with sound. */
 const CHOICE = "sound";
 /** Seconds between updates while the camera moves. The settings glide. */
 const UPDATE_EVERY = 0.08;
@@ -15,6 +15,7 @@ class Ambience {
   private context?: AudioContext;
   private sound?: Soundscape;
   private loading?: AbortController;
+  private stems?: ReturnType<typeof loadStems>;
   private suspendTimer = 0;
   private composer = 0;
   private playing = false;
@@ -26,7 +27,7 @@ class Ambience {
   get wanted() {
     const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
     try {
-      const choice = localStorage.getItem(CHOICE);
+      const choice = sessionStorage.getItem(CHOICE);
       return choice ? choice === "on" : !connection?.saveData;
     } catch {
       return true;
@@ -35,10 +36,17 @@ class Ambience {
 
   remember(on: boolean) {
     try {
-      localStorage.setItem(CHOICE, on ? "on" : "off");
+      sessionStorage.setItem(CHOICE, on ? "on" : "off");
     } catch {
       // Storage can be blocked. The choice then lasts for this visit.
     }
+  }
+
+  /** Fetches the sound ahead of time, so that it answers the first touch at once. */
+  prepare() {
+    this.stems ??= loadStems();
+    // If it fails, start() tries again and reports it.
+    this.stems.catch(() => (this.stems = undefined));
   }
 
   /** Whether the browser lets this page play before it has been touched. */
@@ -60,8 +68,9 @@ class Ambience {
     if (!this.sound && !this.loading) {
       const loading = (this.loading = new AbortController());
       try {
-        const stems = await loadStems(loading.signal);
+        const stems = await (this.stems ?? loadStems(loading.signal));
         if (!loading.signal.aborted) this.sound = new Soundscape(context, stems);
+        this.stems = undefined;
       } catch (error) {
         if (!loading.signal.aborted) console.warn("Sound is unavailable.", error);
       }

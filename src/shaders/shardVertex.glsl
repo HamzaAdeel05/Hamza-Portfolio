@@ -15,6 +15,7 @@
 #define MOTION_REEL 13
 #define MOTION_EYE 14
 #define MOTION_BRACES 15
+#define MOTION_LETTER 16
 #define LIGHTS 12          // as many as LANTERNS in formations.ts
 
 uniform float uTime;
@@ -22,7 +23,9 @@ uniform float uMorph;     // 0 = old formation, 1 = new
 uniform int uFromMotion;
 uniform int uToMotion;
 uniform float uLoose;     // 0 = assembled, 1 = scattered
-uniform float uParam;     // live value from the scene's exhibit
+uniform float uFromParam; // live value from each scene's exhibit
+uniform float uToParam;
+uniform vec2 uTurn;       // the whole structure, turned to face the pointer
 uniform float uFocus;     // group singled out, or -1
 uniform vec4 uFromOrigin; // station in the world, and scale
 uniform vec4 uToOrigin;
@@ -59,7 +62,7 @@ vec3 turnZ(vec3 p, float a) {
 }
 
 // Vertex position of this shard in one formation, including its movement.
-vec3 pose(int motion, vec4 place, vec4 size, vec4 q, float flow, out vec3 n, out float glow) {
+vec3 pose(int motion, vec4 place, vec4 size, vec4 q, float flow, float param, out vec3 n, out float glow) {
   vec3 centre = place.xyz;
   vec3 scale = size.xyz;
   glow = place.w;
@@ -69,12 +72,12 @@ vec3 pose(int motion, vec4 place, vec4 size, vec4 q, float flow, out vec3 n, out
     float r = length(centre.xy);
     float wave = sin(a * 5.0 + uTime * 2.1 - r) * sin(a * 11.0 - uTime * 3.4)
                + 0.6 * sin(a * 23.0 + uTime * 6.0);
-    float level = 0.16 + uParam * 1.15;
+    float level = 0.16 + param * 1.15;
     scale.x *= 0.3 + abs(wave) * level;
-    glow *= 0.45 + 0.55 * min(abs(wave) * level + uParam * 0.4, 1.0);
+    glow *= 0.45 + 0.55 * min(abs(wave) * level + param * 0.4, 1.0);
   } else if (motion == MOTION_BARS) {
     float beat = 1.0 + 0.10 * sin(uTime * 0.8 + centre.x * 0.5 + centre.z * 0.3);
-    float grow = beat * mix(0.45, 1.25, uParam);
+    float grow = beat * mix(0.45, 1.25, param);
     float base = -9.5;
     centre.y = base + (centre.y - base) * grow;
     if (scale.y > 0.5) scale.y *= grow;
@@ -115,7 +118,7 @@ vec3 pose(int motion, vec4 place, vec4 size, vec4 q, float flow, out vec3 n, out
     flow = 0.0;
   } else if (motion == MOTION_QUEUE && flow > 0.0) {
     // One place forward for every email that has been sent.
-    float along = mod(place.x + uParam * 5.2 + 26.0, flow) - 26.0;
+    float along = mod(place.x + param * 5.2 + 26.0, flow) - 26.0;
     float shift = along - place.x;
     centre.x += shift;
     float sent = smoothstep(2.0, 16.0, along);
@@ -125,7 +128,7 @@ vec3 pose(int motion, vec4 place, vec4 size, vec4 q, float flow, out vec3 n, out
     flow = 0.0;
   } else if (motion == MOTION_LIFT && size.w > 0.5) {
     // The answers come away from the paper they were written on.
-    float late = clamp(uParam * 1.5 - fract(size.w * 0.137) * 0.5, 0.0, 1.0);
+    float late = clamp(param * 1.5 - fract(size.w * 0.137) * 0.5, 0.0, 1.0);
     late = late * late * (3.0 - 2.0 * late);
     centre.z += late * (6.0 + 2.0 * fract(size.w * 0.37));
     centre.x += late * 2.0 * sin(size.w * 2.4);
@@ -141,7 +144,7 @@ vec3 pose(int motion, vec4 place, vec4 size, vec4 q, float flow, out vec3 n, out
     flow = 0.0;
   } else if (motion == MOTION_EYE && size.w > 0.5) {
     // Open from halfway up the exhibit's scale, and blinking now and then.
-    float open = min(1.0, uParam * 2.0);
+    float open = min(1.0, param * 2.0);
     float beat = (fract(uTime / 7.0) - 0.5) * 60.0;
     open *= 1.0 - 0.96 * exp(-beat * beat);
     float bow = max(0.0, 1.0 - centre.x * centre.x / 144.0);
@@ -155,7 +158,7 @@ vec3 pose(int motion, vec4 place, vec4 size, vec4 q, float flow, out vec3 n, out
       scale *= step(0.0, min(above, under));
     }
   } else if (motion == MOTION_BRACES && size.w > -0.5) {
-    float order = min(1.0, uParam * 2.0);
+    float order = min(1.0, param * 2.0);
     if (size.w < 0.5) {
       glow *= mix(0.22, 1.0, order);
     } else {
@@ -167,6 +170,11 @@ vec3 pose(int motion, vec4 place, vec4 size, vec4 q, float flow, out vec3 n, out
       centre = mix(said, centre, late);
       flow = 0.0;
     }
+  } else if (motion == MOTION_LETTER && size.w > 0.5) {
+    // The letter rides up out of its envelope, and is read line by line.
+    centre.y += (param - 1.0) * 7.0 + 0.35 * sin(uTime * 0.9);
+    glow *= smoothstep(-3.6, -1.6, centre.y);
+    if (size.w > 1.5) glow *= 0.6 + 0.8 * pow(0.5 + 0.5 * sin(centre.y * 0.5 + uTime * 1.3), 4.0);
   } else if (motion == MOTION_DRIFT) {
     float g = size.w;
     centre += vec3(sin(uTime * 0.21 + g * 1.7), 0.8 * sin(uTime * 0.27 + g * 2.3), sin(uTime * 0.17 + g)) * 0.9;
@@ -191,13 +199,13 @@ vec3 pose(int motion, vec4 place, vec4 size, vec4 q, float flow, out vec3 n, out
     p.yz *= breath;
     p = turnX(p, a); n = turnX(n, a);
     // A pulse of light runs to wherever the exhibit is.
-    glow *= 0.5 + 0.9 * exp(-pow((centre.x + 14.0 - uParam * 28.0) / 3.5, 2.0));
+    glow *= 0.5 + 0.9 * exp(-pow((centre.x + 14.0 - param * 28.0) / 3.5, 2.0));
   } else if (motion == MOTION_DIAL) {
-    if (size.w > 0.5) p = turnZ(p, uParam * 3.14159);
+    if (size.w > 0.5) p = turnZ(p, param * 3.14159);
     p = turnY(p, -0.3 + sin(uTime * 0.2) * 0.12);
   } else if (motion == MOTION_FACE) {
     // It turns to whatever is being talked about.
-    float a = (uParam - 0.5) * 1.5 + sin(uTime * 0.31) * 0.07;
+    float a = (param - 0.5) * 1.5 + sin(uTime * 0.31) * 0.07;
     p = turnX(p, sin(uTime * 0.23) * 0.04); n = turnX(n, sin(uTime * 0.23) * 0.04);
     p = turnY(p, a); n = turnY(n, a);
   }
@@ -212,8 +220,12 @@ void main() {
 
   vec3 fromNormal, toNormal;
   float fromGlow, toGlow;
-  vec3 from = pose(uFromMotion, aFromPlace, aFromSize, aFromSpin, aSeed.y, fromNormal, fromGlow);
-  vec3 to = pose(uToMotion, aToPlace, aToSize, aToSpin, aSeed.z, toNormal, toGlow);
+  vec3 from = pose(uFromMotion, aFromPlace, aFromSize, aFromSpin, aSeed.y, uFromParam, fromNormal, fromGlow);
+  vec3 to = pose(uToMotion, aToPlace, aToSize, aToSpin, aSeed.z, uToParam, toNormal, toGlow);
+  from = turnX(turnY(from, uTurn.x), uTurn.y);
+  to = turnX(turnY(to, uTurn.x), uTurn.y);
+  fromNormal = turnX(turnY(fromNormal, uTurn.x), uTurn.y);
+  toNormal = turnX(turnY(toNormal, uTurn.x), uTurn.y);
   float size = mix(uFromOrigin.w, uToOrigin.w, t);
   vDepth = mix(from.z, to.z, t);
   // Mixed in the world: the shards really cross the distance between stations.

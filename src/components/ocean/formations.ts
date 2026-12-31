@@ -8,13 +8,13 @@ export type FormationId =
   | "voice" | "market" | "helix" | "pipeline" | "records" | "dial"
   | "pier" | "steps" | "horizon"
   | "lights" | "face" | "field" | "confluence" | "queue" | "sheet"
-  | "reel" | "leaves" | "floors" | "eye" | "braces";
+  | "reel" | "leaves" | "floors" | "eye" | "braces" | "letter";
 
 /** How a formation moves. Matches the MOTION_* constants in shardVertex.glsl. */
 const MOTION = {
   still: 0, turn: 1, voice: 2, bars: 3, roll: 4, stream: 5, dial: 6,
   lights: 7, face: 8, confluence: 9, queue: 10, lift: 11, drift: 12, reel: 13,
-  eye: 14, braces: 15,
+  eye: 14, braces: 15, letter: 16,
 } as const;
 
 /**
@@ -520,15 +520,21 @@ const builders: Record<FormationId, (count: number) => Layout> = {
           put(s.x * 2.5, s.y * 2.5, s.z * 2, Math.max(0.09, s.length * 3.4), 0.055, 0.9, s.angle);
         }
       } else if (g === 1) {
-        // Lines from everywhere, meeting.
-        const n = some(16);
-        for (let i = 0; i < n; i++) {
-          const angle = (i / n) * Math.PI * 2;
-          const r = 1.5 + ((i * 7) % 5) * 0.2;
-          put(Math.cos(angle) * r, Math.sin(angle) * r, 0, 0.26, 0.26, 0.95, angle);
-          for (let j = 1; j < 5; j++) put(Math.cos(angle) * r * j * 0.19, Math.sin(angle) * r * j * 0.19, 0, 0.2, 0.04, 0.6, angle);
+        // An envelope, front and back, and the fold of its flap.
+        const n = some(14);
+        for (const [z, glow] of [[0.3, 1], [-0.3, 0.45]]) {
+          for (let i = 0; i < n; i++) {
+            const t = (i + 0.5) / n - 0.5;
+            for (const side of [1, -1]) {
+              put(t * 4.2, side * 1.3, z, 4.2 / n, 0.06, glow);
+              if (i % 2) put(side * 2.1, t * 2.6, z, 0.06, 5.2 / n, glow);
+            }
+          }
         }
-        put(0, 0, 0, 0.42, 0.42, 1, 0.78);
+        for (let i = 0; i < n; i++) {
+          const t = (i + 0.5) / n;
+          for (const side of [1, -1]) put(side * 2.1 * (1 - t), 1.3 - t * 1.5, 0.35, 2.6 / n, 0.07, 1, side * 0.62);
+        }
       } else if (g === 2) {
         // Contours, tightening towards the middle of a face.
         for (const [r, n] of [[0.6, 14], [1.15, 24], [1.7, 32], [2.2, 40]]) {
@@ -660,6 +666,47 @@ const builders: Record<FormationId, (count: number) => Layout> = {
       const r = 9 + random() * 15;
       b.box(Math.cos(angle) * r, spread(15) + 2, Math.sin(angle) * r, 0.5 + random() * 0.4, 0.08, 0.16 + random() * 0.2, 0.55 + random() * 0.45, -1, undefined, 1);
     }
+    return b.finish();
+  },
+
+  /** Insight, in the overview: one email, rising out of its envelope. */
+  letter(count) {
+    const b = new Builder(count, MOTION.letter);
+    const [w, h, base] = [21, 12.5, -3.6];
+    const [left, right, top, bottom] = [-w / 2, w / 2, base + h / 2, base - h / 2];
+    // Front and back of the envelope, and the folds that meet in the middle.
+    b.frame(0, base, 1.1, w, h, 0.2, 1, 0, 16);
+    b.frame(0, base, -1.1, w, h, 0.11, 0.4, 0, 12);
+    for (const [x, y] of [[left, top], [right, top], [left, bottom], [right, bottom]]) b.line([x, y, 1.1], [x, y, -1.1], 0.12, 0.6, 0, 3);
+    const fold = base - 0.9;
+    b.line([left, top, 1.2], [0, fold - 0.6, 1.5], 0.2, 1, 0, 14);
+    b.line([right, top, 1.2], [0, fold - 0.6, 1.5], 0.2, 1, 0, 14);
+    b.line([left, bottom, 1.2], [-2.2, fold + 0.2, 1.4], 0.1, 0.5, 0, 12);
+    b.line([right, bottom, 1.2], [2.2, fold + 0.2, 1.4], 0.1, 0.5, 0, 12);
+    // The flap, open behind the letter.
+    b.line([left, top, -1.1], [0, top + 5.5, -5], 0.1, 0.2, 0, 14);
+    b.line([right, top, -1.1], [0, top + 5.5, -5], 0.1, 0.2, 0, 14);
+    // The letter: a heading, who it is for, what it says, and one thing to press.
+    const [paper, tall, middle] = [16.5, 15, 3.6];
+    b.frame(0, middle, 0, paper, tall, 0.13, 0.9, 1, 14);
+    b.frame(0, middle, -0.3, paper, tall, 0.07, 0.35, 1, 10);
+    for (let i = 0; i < 40; i++) {
+      const angle = (i / 40) * Math.PI * 2;
+      b.box(-6 + Math.cos(angle) * 1.05, 9 + Math.sin(angle) * 1.05, 0.2, 0.1, 0.2, 0.1, 1, 1, turnZ(angle));
+    }
+    b.box(-0.6, 9.45, 0.2, 7.6, 0.5, 0.1, 1, 1);
+    b.box(-1.8, 8.45, 0.2, 5.2, 0.2, 0.08, 0.55, 1);
+    for (let r = 0; r < 7; r++) {
+      let x = -7;
+      const end = [7, 6.2, 7, 3.5, 6.8, 6.4, 1.5][r];
+      for (let i = 0; x < end; i++) {
+        const word = 0.55 + ((i * 7 + r * 3) % 5) * 0.32;
+        b.box(x + word / 2, 6.7 - r * 0.95, 0.2, word, 0.2, 0.08, 0.5 + ((i + r) % 3) * 0.2, 2);
+        x += word + 0.32;
+      }
+    }
+    // What carries it: light streaming past on either side.
+    for (let i = 0; i < 70; i++) b.box(-3 + spread(6), spread(19), -5 - random() * 7, 0.7 + random() * 1.6, 0.045, 0.045, 0.6, 0, undefined, 30);
     return b.finish();
   },
 

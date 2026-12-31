@@ -125,10 +125,9 @@ export function SceneDirector({ calm, route }: { calm: boolean; route: Route }) 
         return lantern.set(sx + lx * route.scale, sy + ly * route.scale, sz + lz * route.scale);
       };
       if (current.plunge > 0 && !calm) {
-        // Into the chosen light, turning to face it.
+        // Into the chosen project, turning to face it.
         const t = current.plunge ** 2;
-        place(journey.chosen);
-        ahead.copy(lantern).sub(camera.position);
+        ahead.set(...route.room(current.position).centre).sub(camera.position);
         camera.position.addScaledVector(ahead, t * 0.86);
         const yaw = Math.atan2(-ahead.x, -ahead.z);
         const pitch = Math.atan2(ahead.y, Math.hypot(ahead.x, ahead.z));

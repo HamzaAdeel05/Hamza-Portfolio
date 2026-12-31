@@ -50,6 +50,8 @@ export const journey = {
   plunge: 0,
   /** Where the overview's lights are in the window (0 to 1), as x, y pairs. */
   lights: new Float32Array(24),
+  /** Where the page leaves room for the chosen project: centre and size (0 to 1). */
+  room: { x: 0.76, y: 0.4, width: 0.38, height: 0.42 },
   /** One live value per scene, driven by its exhibit. Usually 0 to 1. */
   params: {} as Partial<Record<SceneId, number>>,
   /** Reported back by the camera: metres of water above it, and its lean. */

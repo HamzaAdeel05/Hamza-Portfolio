@@ -304,7 +304,7 @@ body {
   transition: color 0.35s;
 }
 
-.sound:is(:hover, [aria-pressed="true"]) {
+.sound:is(:hover, [aria-pressed="true"], [data-waiting="true"]) {
   color: white;
 }
 
@@ -320,6 +320,36 @@ body {
   transform: scaleY(0.04);
   transform-origin: center;
   transition: transform 0.9s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+/* On, but the browser holds it back until the page is touched. */
+[data-waiting="true"] .sound-wave path {
+  transform: scaleY(0.55);
+  stroke: var(--color-ice);
+}
+
+.sound-hint {
+  position: fixed;
+  z-index: 60;
+  top: 4.5rem;
+  right: max(1.5rem, 5vw);
+  font-size: 0.875rem;
+  line-height: 1.2;
+  color: white;
+  pointer-events: none;
+  animation: sound-hint 0.8s 1s both;
+}
+
+@media (min-aspect-ratio: 11/10) {
+  .sound-hint {
+    top: 5.5rem;
+  }
+}
+
+@keyframes sound-hint {
+  from {
+    opacity: 0;
+  }
 }
 
 /* Muffled below, like what it stands for. */
@@ -781,7 +811,7 @@ body {
   }
 
   /* Names dive under the screen, not past it. */
-  .overview-preview::before {
+  [data-solid="false"] .overview-preview::before {
     content: "";
     position: absolute;
     z-index: -1;
@@ -795,6 +825,25 @@ body {
 
   .overview-about {
     display: none;
+  }
+
+  /* An object in the water has nothing to hide them: they fade as they reach it. */
+  [data-solid="true"] .overview-screen {
+    aspect-ratio: auto;
+    height: 33svh;
+  }
+
+  [data-solid="true"] .overview-preview {
+    width: 100%;
+    pointer-events: none;
+  }
+
+  [data-solid="true"] :is(.overview-row, .overview-kind) {
+    transition: opacity 0.5s;
+  }
+
+  [data-solid="true"] [data-past="true"] {
+    opacity: 0;
   }
 
   .overview-names {
@@ -1127,10 +1176,58 @@ body {
   color: #cfe8ff;
 }
 
+.onward-all {
+  margin-top: 12svh;
+}
+
+.onward-all ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+  gap: 0 1.5rem;
+}
+
+.onward-one {
+  display: flex;
+  align-items: baseline;
+  gap: 0.8rem;
+  height: 100%;
+  padding: 0.9rem 0;
+  border-top: 1px solid rgb(255 255 255 / 0.12);
+  color: #a9b5c2;
+  transition: color 0.3s, border-color 0.3s;
+}
+
+.onward-number {
+  min-width: 1.4em;
+  font-size: 1.35rem;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ice);
+}
+
+.onward-one:is(:hover, [aria-current]) {
+  border-color: var(--color-ice);
+  color: white;
+}
+
+.onward-one[aria-current] .onward-number {
+  color: white;
+}
+
+.onward-steps {
+  display: flex;
+  gap: 1rem;
+  margin-top: 2.5rem;
+}
+
 @media (min-aspect-ratio: 11/10) {
   .onward {
-    padding-inline: 9.5vw;
+    padding-inline: 9.5vw max(9rem, 9.5vw);
     padding-bottom: 16svh;
+  }
+
+  .onward-all ol {
+    grid-template-columns: repeat(4, 1fr);
   }
 }
 
@@ -3302,37 +3399,6 @@ p.asked-reply {
 .range:focus-visible {
   outline: 1px solid var(--color-ice);
   outline-offset: 4px;
-}
-
-.switch {
-  position: relative;
-  flex: none;
-  width: 2.9rem;
-  height: 1.55rem;
-  border: 1px solid rgb(255 255 255 / 0.4);
-  border-radius: 2px;
-  cursor: pointer;
-  transition: border-color 0.3s;
-}
-
-.switch::after {
-  content: "";
-  position: absolute;
-  inset: 3px auto 3px 3px;
-  width: 1.1rem;
-  background: var(--color-mist);
-  transition:
-    transform 0.45s cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 0.3s;
-}
-
-.switch[aria-checked="true"] {
-  border-color: var(--color-ice);
-}
-
-.switch[aria-checked="true"]::after {
-  background: white;
-  transform: translateX(1.35rem);
 }
 
 .tab {

@@ -5,6 +5,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import gsap from "gsap";
 import { SCENE_ORDER, choose, getChoice, journey, subscribeToChoice } from "@/lib/journey";
 import { indexOfProject, isStory, showcase } from "@/lib/showcase";
+import { useWebGL } from "@/lib/webgl";
 import { DiveLink } from "./DiveLink";
 
 const KINDS = ["Example Project", "Client Project"] as const;
@@ -13,13 +14,38 @@ const WIDE = "(min-aspect-ratio: 11/10)";
 
 /**
  * Every project at once. On wide screens each name is moored to its light in
- * the 3D scene; on tall ones the names are passed on the way down.
+ * the 3D scene; on tall ones the names are passed on the way down. The chosen
+ * one stands in the water as an object (Exhibit.tsx), in the room left for it
+ * here. Without 3D, its screen takes that place.
  */
 export function Overview() {
   const root = useRef<HTMLDivElement>(null);
   const names = useRef<HTMLDivElement>(null);
   const chosen = useSyncExternalStore(subscribeToChoice, getChoice, () => 0);
   const current = showcase[chosen];
+  const solid = useWebGL(true);
+  const screen = useRef<HTMLDivElement>(null);
+
+  // Tells the 3D scene where there is room, once the page has come to rest.
+  useEffect(() => {
+    const measure = () => {
+      const view = root.current!.getBoundingClientRect();
+      const { left, top, width, height } = screen.current!.getBoundingClientRect();
+      if (width === 0) return;
+      const wide = window.matchMedia(WIDE).matches;
+      const above = wide ? top - view.top : parseFloat(getComputedStyle(screen.current!.parentElement!).top);
+      journey.room = {
+        x: (left + width / 2) / window.innerWidth,
+        y: (above + height / 2) / window.innerHeight,
+        width: width / window.innerWidth,
+        height: height / window.innerHeight,
+      };
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(root.current!);
+    observer.observe(screen.current!);
+    return () => observer.disconnect();
+  }, []);
 
   // Wide: keeps the names on their lights.
   useEffect(() => {
@@ -77,14 +103,14 @@ export function Overview() {
   }, []);
 
   return (
-    <div ref={root} className="overview-view">
+    <div ref={root} className="overview-view" data-solid={solid}>
       <div ref={names} className="overview-names">
         {KINDS.map((kind) => {
           const entries = showcase.filter((entry) => entry.kind === kind);
           const first = indexOfProject(entries[0].id);
           return (
             <section key={kind} aria-labelledby={`kind-${first}`}>
-              <h3 id={`kind-${first}`} data-light={first} data-above className="overview-kind">
+              <h3 id={`kind-${first}`} data-light={first} data-above data-past={chosen > first} className="overview-kind">
                 {kind}s
               </h3>
               <ul>
@@ -103,7 +129,7 @@ export function Overview() {
                     </>
                   );
                   return (
-                    <li key={id} data-light={index} data-chosen={index === chosen} className="overview-row">
+                    <li key={id} data-light={index} data-chosen={index === chosen} data-past={index < chosen} className="overview-row">
                       {isStory(id)
                         ? <DiveLink project={id} {...shared}>{text}</DiveLink>
                         : <button type="button" onClick={() => choose(index)} {...shared}>{text}<span className="sr-only">Case study in progress</span></button>}
@@ -117,8 +143,8 @@ export function Overview() {
       </div>
 
       <div className="overview-preview">
-        <div className="overview-screen" data-empty={!current.preview}>
-          {showcase.map(({ id, preview }, i) => preview && (
+        <div ref={screen} className="overview-screen" data-empty={!current.preview}>
+          {!solid && showcase.map(({ id, preview }, i) => preview && (
             <Image key={id} src={preview.src} alt={i === chosen ? preview.alt : ""} fill sizes="(min-aspect-ratio: 11/10) 38vw, 100vw" data-shown={i === chosen} />
           ))}
           {!current.preview && <p className="overview-empty">Case study in progress</p>}

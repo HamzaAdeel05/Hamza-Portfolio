@@ -1,5 +1,5 @@
 import { MathUtils } from "three";
-import { SCENE_ORDER, scenesOf, type SceneId, type TrackId } from "@/lib/journey";
+import { SCENE_ORDER, journey, scenesOf, type SceneId, type TrackId } from "@/lib/journey";
 import type { FormationId } from "./formations";
 
 /**
@@ -287,6 +287,32 @@ export class Route {
     // The lights pass along the right edge, clear of the names.
     const right = x - 2.2 * this.scale - this.halfWidth * 46 + 1.4;
     return [right, y + (6 - dwell * 24) * this.scale, z + 46, -0.1, 0];
+  }
+
+  /**
+   * The middle of the room the overview leaves for the chosen project, and its
+   * size in metres. In a wide window it is a place to arrive at; in a tall one
+   * it sinks with the camera while the names go by.
+   */
+  room(position: number) {
+    const pose: Pose = [0, 0, 0, 0, 0];
+    const at = this.wide ? OVERVIEW + 0.5 : MathUtils.clamp(position, OVERVIEW + 0.2, OVERVIEW + 0.8);
+    this.sample("home", at, pose);
+    const [x, y, z, pitch] = pose;
+    const { room } = journey;
+    const depth = this.wide ? 56 : 42;
+    const tall = Math.tan(MathUtils.degToRad(this.fov) / 2) * depth * 2;
+    const across = this.halfWidth * depth * 2;
+    const up = (0.5 - room.y) * tall;
+    return {
+      centre: [
+        x + (room.x - 0.5) * across,
+        y + up * cos(pitch) + depth * sin(pitch),
+        z + up * sin(pitch) - depth * cos(pitch),
+      ] as [number, number, number],
+      width: room.width * across,
+      height: room.height * tall,
+    };
   }
 
   /** Ground lines [x, z, x, z] from the camera to each structure and past it. */
